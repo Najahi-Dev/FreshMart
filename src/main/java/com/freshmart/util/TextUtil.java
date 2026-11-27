@@ -17,12 +17,6 @@ public final class TextUtil {
         return text.length() <= width ? text : text.substring(0, width - 2) + "..";
     }
 
-    /** Centres text inside the given width. */
-    public static String center(String text, int width) {
-        int padding = Math.max(0, (width - text.length()) / 2);
-        return " ".repeat(padding) + text;
-    }
-
     /** Splits text into lines no wider than width, breaking between words. "\n" starts a new line. */
     public static List<String> wrap(String text, int width) {
         List<String> lines = new ArrayList<>();
@@ -46,5 +40,4 @@ public final class TextUtil {
     public static String line(char character, int width) {
         return String.valueOf(character).repeat(width);
     }
-
 }

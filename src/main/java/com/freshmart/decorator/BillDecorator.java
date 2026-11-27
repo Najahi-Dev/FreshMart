@@ -28,10 +28,6 @@ public abstract class BillDecorator implements Bill {
         this.wrappedBill = wrappedBill;
     }
 
-    protected Bill getWrappedBill() {
-        return wrappedBill;
-    }
-
     /** Adds the summary line for this layer. Its amount changes the running total. */
     protected void addSummaryLine(String label, BigDecimal amount) {
         layerAmount = MoneyUtil.round(amount);
