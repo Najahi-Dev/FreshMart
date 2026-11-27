@@ -2,23 +2,29 @@ package com.freshmart.model;
 
 /**
  * Product categories from Table 1 of the case study.
- * The pricing rules for each category live in the strategy package, not here,
- * so this enum carries only a display name.
+ * The pricing rules for each category live in the strategy package, not here.
+ * The ID prefix is used to generate Product IDs automatically (VEG001, FRU001, ...).
  */
 public enum Category {
-    VEGETABLES("Vegetables"),
-    FRUITS("Fruits"),
-    DAIRY("Dairy"),
-    HOUSEHOLD_ESSENTIALS("Household Essentials");
+    VEGETABLES("Vegetables", "VEG"),
+    FRUITS("Fruits", "FRU"),
+    DAIRY("Dairy", "DAI"),
+    HOUSEHOLD_ESSENTIALS("Household Essentials", "HOU");
 
     private final String displayName;
+    private final String idPrefix;
 
-    Category(String displayName) {
+    Category(String displayName, String idPrefix) {
         this.displayName = displayName;
+        this.idPrefix = idPrefix;
     }
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public String getIdPrefix() {
+        return idPrefix;
     }
 
     @Override

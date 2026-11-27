@@ -3,6 +3,8 @@ package com.freshmart.util;
 import com.freshmart.exception.ValidationException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
 
 /**
@@ -72,5 +74,31 @@ public final class InputValidator {
             throw new ValidationException(fieldName + " must be greater than zero.");
         }
         return value;
+    }
+
+    // ---- Parsers for typed console input ----
+
+    public static BigDecimal parseAmount(String text, String fieldName) {
+        try {
+            return requirePositiveAmount(new BigDecimal(requireText(text, fieldName).replace(",", "")), fieldName);
+        } catch (NumberFormatException e) {
+            throw new ValidationException(fieldName + " must be a number, for example 450 or 450.50.");
+        }
+    }
+
+    public static int parseWholeNumber(String text, String fieldName) {
+        try {
+            return Integer.parseInt(requireText(text, fieldName));
+        } catch (NumberFormatException e) {
+            throw new ValidationException(fieldName + " must be a whole number.");
+        }
+    }
+
+    public static LocalDate parseDate(String text) {
+        try {
+            return LocalDate.parse(requireText(text, "Date"));
+        } catch (DateTimeParseException e) {
+            throw new ValidationException("Date must use the format yyyy-MM-dd, for example 2026-12-05.");
+        }
     }
 }

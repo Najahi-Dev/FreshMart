@@ -1,5 +1,9 @@
 package com.freshmart.model;
 
+import com.freshmart.observer.OrderObserver;
+import com.freshmart.observer.OrderSubject;
+import com.freshmart.state.OrderState;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -8,10 +12,14 @@ import java.util.List;
 
 /**
  * A delivery order.
- * In Stage 4 this class becomes the Observer subject and gets its State object.
- * In Stage 5 the order builder becomes the only way to create an Order.
+ *
+ * OBSERVER PATTERN: Order is the subject. Every status change calls notifyObservers().
+ * STATE PATTERN: Order is the context. It hands advance/cancel to its current
+ * OrderState object, which returns the next state or throws an exception.
+ *
+ * Orders are created only through OrderBuilder, which checks every order rule first.
  */
-public class Order {
+public class Order implements OrderSubject {
 
     private final int orderId;
     private final Customer customer;
@@ -21,14 +29,19 @@ public class Order {
     private final LocalDate deliveryDate;
     private final TimeSlot timeSlot;
     private final LocalDateTime placedAt;
+    private OrderState state;
+    // ArrayList: observers are notified in the order they subscribed.
+    private final List<OrderObserver> observers = new ArrayList<>();
 
-    public Order(int orderId, Customer customer, List<OrderItem> items, LocalDate deliveryDate, TimeSlot timeSlot) {
+    public Order(int orderId, Customer customer, List<OrderItem> items,
+                 LocalDate deliveryDate, TimeSlot timeSlot, OrderState initialState) {
         this.orderId = orderId;
         this.customer = customer;
         this.items = new ArrayList<>(items);
         this.deliveryDate = deliveryDate;
         this.timeSlot = timeSlot;
         this.placedAt = LocalDateTime.now();
+        this.state = initialState;
     }
 
     public int getOrderId() {
@@ -54,5 +67,53 @@ public class Order {
 
     public LocalDateTime getPlacedAt() {
         return placedAt;
+    }
+
+    public OrderStatus getStatus() {
+        return state.getStatus();
+    }
+
+    public boolean canAdvance() {
+        return state.canAdvance();
+    }
+
+    public boolean canCancel() {
+        return state.canCancel();
+    }
+
+    /** Moves the order one step forward. The current state decides if this is allowed. */
+    public void advanceStatus() {
+        changeState(state.advance(this));
+    }
+
+    /** Cancels the order. The current state decides if this is allowed. */
+    public void cancel() {
+        changeState(state.cancel(this));
+    }
+
+    private void changeState(OrderState nextState) {
+        this.state = nextState;
+        notifyObservers();
+    }
+
+    // ---- Observer pattern: subject methods ----
+
+    @Override
+    public void attach(OrderObserver observer) {
+        if (!observers.contains(observer)) {
+            observers.add(observer);
+        }
+    }
+
+    @Override
+    public void detach(OrderObserver observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void notifyObservers() {
+        for (OrderObserver observer : observers) {
+            observer.update(this);
+        }
     }
 }

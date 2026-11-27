@@ -1,1 +1,6 @@
+com\freshmart\service\ServiceTest.class
+com\freshmart\builder\OrderBuilderTest.class
+com\freshmart\observer\OrderObserverTest.class
+com\freshmart\state\OrderStateTest.class
+com\freshmart\decorator\BillDecoratorTest.class
 com\freshmart\strategy\PricingStrategyTest.class
