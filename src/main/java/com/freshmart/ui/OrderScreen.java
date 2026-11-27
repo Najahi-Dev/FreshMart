@@ -101,7 +101,7 @@ public class OrderScreen extends Screen {
         io.clearScreen();
         Order order = orderService.placeOrder(customer, cart, deliveryDate, timeSlot);  // observer prints PLACED
         io.printSuccess("Order #" + order.getOrderId() + " placed.\n");
-        io.println(invoiceService.formatInvoice(order));
+        io.printInvoice(invoiceService.formatInvoice(order), order.getStatus());
     }
 
     /** Offers the next 7 days starting tomorrow, or a typed date (the builder still checks it). */
@@ -113,7 +113,7 @@ public class OrderScreen extends Screen {
         }
         options.add("Type another date (yyyy-MM-dd)");
         options.add("Back to cart");
-        int choice = menu.select("Checkout - Delivery Date", "  Same-day delivery is not available.", options);
+        int choice = menu.select("Checkout - Delivery Date", "  " + Theme.warning("Same-day delivery is not available."), options);
         if (choice < DATE_CHOICES) {
             return tomorrow.plusDays(choice);
         }
@@ -140,9 +140,9 @@ public class OrderScreen extends Screen {
 
     private String cartSummary(Map<Product, Integer> cart) {
         if (cart.isEmpty()) {
-            return "  Your cart is empty.";
+            return "  " + Theme.muted("Your cart is empty. Choose \"Add product\" to start.");
         }
-        StringBuilder text = new StringBuilder("  YOUR CART\n");
+        StringBuilder text = new StringBuilder("  " + Theme.heading("YOUR CART") + "\n");
         BigDecimal total = BigDecimal.ZERO;
         for (Map.Entry<Product, Integer> entry : cart.entrySet()) {
             Product product = entry.getKey();
@@ -151,8 +151,8 @@ public class OrderScreen extends Screen {
             text.append(String.format(CART_ROW, product.getProductId(), TextUtil.fit(product.getName(), 22),
                     entry.getValue(), MoneyUtil.format(product.getUnitPrice()), MoneyUtil.format(lineTotal))).append('\n');
         }
-        text.append(String.format("  %62s%n", "Product total: LKR " + MoneyUtil.format(total)));
-        text.append("  Discount, delivery fee and tax are added on the invoice.");
+        text.append(Theme.successBold(String.format("  %62s", "Product total: LKR " + MoneyUtil.format(total)))).append('\n');
+        text.append("  ").append(Theme.muted("Discount, delivery fee and tax are added on the invoice."));
         return text.toString();
     }
 }

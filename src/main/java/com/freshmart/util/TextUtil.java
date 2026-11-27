@@ -47,15 +47,4 @@ public final class TextUtil {
         return String.valueOf(character).repeat(width);
     }
 
-    /**
-     * Draws a title box, at least minWidth wide:
-     * +--------------------------+
-     * | Customer Menu - Nimal    |
-     * +--------------------------+
-     */
-    public static String box(String title, int minWidth) {
-        int inner = Math.max(minWidth, title.length() + 2);
-        String border = "+" + line('-', inner) + "+";
-        return border + "\n| " + String.format("%-" + (inner - 1) + "s", title) + "|\n" + border;
-    }
 }

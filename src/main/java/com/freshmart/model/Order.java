@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A delivery order.
@@ -71,6 +72,11 @@ public class Order implements OrderSubject {
 
     public OrderStatus getStatus() {
         return state.getStatus();
+    }
+
+    /** The status the next step would move to, or empty if the order is Delivered or Cancelled. */
+    public Optional<OrderStatus> getNextStatus() {
+        return state.getNextStatus();
     }
 
     public boolean canAdvance() {

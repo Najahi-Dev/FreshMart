@@ -72,11 +72,16 @@ public class CustomerScreen extends Screen {
      *   My Account - view details, update
      */
     private void dashboard(Customer customer) {
-        menuLoop(() -> "Customer Menu - " + customer.getFullName(), () -> "", List.of(
-                MenuOption.submenu("Shop        (browse, search)", "", () -> shopMenu(customer)),
-                MenuOption.submenu("My Orders   (place, history, invoices, cancel)", "", () -> ordersMenu(customer)),
-                MenuOption.submenu("My Account  (view, update)", "", () -> accountMenu(customer))
-        ), "Logout");
+        io.setSession(() -> customer.getFullName() + " (Customer)");
+        try {
+            menuLoop(() -> "Customer Menu - " + customer.getFullName(), () -> "", List.of(
+                    MenuOption.submenu("Shop        (browse, search)", "", () -> shopMenu(customer)),
+                    MenuOption.submenu("My Orders   (place, history, invoices, cancel)", "", () -> ordersMenu(customer)),
+                    MenuOption.submenu("My Account  (view, update)", "", () -> accountMenu(customer))
+            ), "Logout");
+        } finally {
+            io.clearSession();
+        }
     }
 
     private void shopMenu(Customer customer) {

@@ -14,6 +14,7 @@ com\freshmart\ui\MainScreen.class
 com\freshmart\decorator\Bill.class
 com\freshmart\decorator\BillFactory.class
 com\freshmart\exception\ActionCancelledException.class
+com\freshmart\ui\Theme.class
 com\freshmart\state\OutForDeliveryState.class
 com\freshmart\model\Category.class
 com\freshmart\state\BaseOrderState.class
@@ -58,6 +59,7 @@ com\freshmart\exception\FreshMartException.class
 com\freshmart\service\ProductService.class
 com\freshmart\util\TextUtil.class
 com\freshmart\exception\EntityNotFoundException.class
+com\freshmart\ui\Theme$1.class
 com\freshmart\strategy\VegetablesPricingStrategy.class
 com\freshmart\observer\OrderObserver.class
 com\freshmart\decorator\TaxDecorator.class

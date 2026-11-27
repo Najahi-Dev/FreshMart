@@ -114,7 +114,24 @@ it asks "Exit FreshMart - Are You Sure?" first, because all data is lost when th
 * A wrong value inside a form shows a short red line, such as `[!] Contact number must contain exactly 10 digits only.`,
   and the same field is asked again.
 * Order notifications are shown in cyan: `[NOTIFICATION] To: email. Order #id is now STATE.`
-* Colours appear in real terminals only; IDE consoles show the same panels without colour.
+* Colours appear in real terminals only; IDE consoles show the same screens without colour.
+
+### Colour theme (`ui/Theme.java`)
+
+| Element | Colour |
+|---|---|
+| Title boxes, brand | Green |
+| Selected-option bar | Black text on bright white |
+| Titles | Bold bright white |
+| Form labels, option numbers, table headers | Cyan |
+| Hints, key legend, status line, Back / Logout / Exit | Grey |
+| Stock status | In Stock green, Low Stock yellow, Out of Stock red |
+| Order status | Placed cyan, Out for Delivery yellow, Delivered green, Cancelled red |
+| Success / error panels | Green / red |
+| Notifications | Bright blue |
+| Invoice final payable amount | Bold green |
+
+All colours are defined in one class, so the palette can be changed in one place.
 
 ---
 
@@ -125,7 +142,7 @@ Main Menu
 ├── Admin  (password)
 │   ├── Products  - Add product (ID generated automatically) / Update product details / Remove product
 │   ├── Stock     - View inventory by category / View stock alerts / Update stock quantity / Update stock status
-│   └── Orders    - View all orders / View order invoice / Update order status
+│   └── Orders    - View all orders / View order invoice / Update order status (pick an order, then pick any status)
 ├── Customer
 │   ├── Log in with NIC / Register
 │   └── Customer Menu

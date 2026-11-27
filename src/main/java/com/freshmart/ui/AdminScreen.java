@@ -4,6 +4,7 @@ import com.freshmart.exception.ActionCancelledException;
 import com.freshmart.exception.ValidationException;
 import com.freshmart.model.Category;
 import com.freshmart.model.Order;
+import com.freshmart.model.OrderStatus;
 import com.freshmart.model.Product;
 import com.freshmart.model.StockStatus;
 import com.freshmart.service.InvoiceService;
@@ -13,6 +14,7 @@ import com.freshmart.util.InputValidator;
 import com.freshmart.util.MoneyUtil;
 
 import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -54,11 +56,16 @@ public class AdminScreen extends Screen {
         if (loggedIn.isEmpty()) {
             return;
         }
-        menuLoop(() -> TITLE + " - Administrator", () -> "", List.of(
-                MenuOption.submenu("Products  (add, update, remove)", "", this::productsMenu),
-                MenuOption.submenu("Stock     (inventory, alerts, quantity, status)", "", this::stockMenu),
-                MenuOption.submenu("Orders    (view, invoices, update status)", "", this::ordersMenu)
-        ), "Logout");
+        io.setSession(() -> "Administrator");
+        try {
+            menuLoop(() -> TITLE + " - Administrator", () -> "", List.of(
+                    MenuOption.submenu("Products  (add, update, remove)", "", this::productsMenu),
+                    MenuOption.submenu("Stock     (inventory, alerts, quantity, status)", "", this::stockMenu),
+                    MenuOption.submenu("Orders    (view, invoices, update status)", "", this::ordersMenu)
+            ), "Logout");
+        } finally {
+            io.clearSession();
+        }
     }
 
     // ---- Sub-menus ----
@@ -135,7 +142,7 @@ public class AdminScreen extends Screen {
         io.printHeader("Inventory by Category", "Stock 0 = Out of Stock, 1-" + Product.LOW_STOCK_THRESHOLD
                 + " = Low Stock. Only In Stock products can be ordered.");
         for (Category category : Category.values()) {
-            io.println("-- " + category.getDisplayName() + " --");
+            io.printSection(category.getDisplayName());
             io.println(TableFormatter.productTable(productService.getByCategory(category)) + "\n");
         }
     }
@@ -186,15 +193,57 @@ public class AdminScreen extends Screen {
         Order order = chooseOrder(orderService.getAllOrders(), "View Order Invoice - Select an Order",
                 "  Select an order to see its full invoice.");
         io.clearScreen();
-        io.println(invoiceService.formatInvoice(order));
+        io.printInvoice(invoiceService.formatInvoice(order), order.getStatus());
     }
 
+    /** Step 1: pick an order. Step 2: pick the new status from all four. */
     private void updateOrderStatus() {
-        Order order = chooseOrder(orderService.getAdvanceableOrders(), "Update Order Status - Select an Order",
-                "  Placed -> Out for Delivery -> Delivered\n  Select an order to move it one step forward.");
+        Order order = chooseOrder(orderService.getAllOrders(), "Update Order Status - Select an Order",
+                "  Select an order to see its status options.");
+        OrderStatus[] statuses = OrderStatus.values();
+        List<String> options = new ArrayList<>();
+        for (OrderStatus status : statuses) {
+            options.add(String.format("%-18s %s", status.getDisplayName(), statusTag(order, status)));
+        }
+        options.add("Back");
+
+        int choice = menu.select("Update Order Status - Order #" + order.getOrderId(), orderSummary(order), options);
+        if (choice == statuses.length) {
+            throw new ActionCancelledException();
+        }
+        OrderStatus target = statuses[choice];
+        if (target == OrderStatus.CANCELLED && order.canCancel()
+                && !confirm("Cancel Order #" + order.getOrderId() + " - Are You Sure?",
+                        "  " + Theme.warning("The order will be cancelled and its stock returned to inventory."))) {
+            throw new ActionCancelledException();
+        }
+
         io.clearScreen();
-        orderService.advanceOrderStatus(order.getOrderId());   // observer prints the notification
+        orderService.changeOrderStatus(order.getOrderId(), target);   // State pattern decides; observer notifies
         io.printSuccess("Order #" + order.getOrderId() + " is now " + order.getStatus() + ".");
+    }
+
+    /** Short note next to each status option. */
+    private static String statusTag(Order order, OrderStatus status) {
+        if (status == order.getStatus()) {
+            return "(current status)";
+        }
+        if (order.getNextStatus().filter(next -> next == status).isPresent()) {
+            return "(next step)";
+        }
+        if (status == OrderStatus.CANCELLED && order.canCancel()) {
+            return "(cancel order, stock is returned)";
+        }
+        return "(not allowed)";
+    }
+
+    private String orderSummary(Order order) {
+        return "  " + Theme.heading("Order #" + order.getOrderId()) + "   " + order.getCustomer().getFullName()
+                + "   " + order.getDeliveryDate().format(DateTimeFormatter.ofPattern("EEE dd MMM yyyy"))
+                + ", " + order.getTimeSlot()
+                + "   LKR " + MoneyUtil.format(invoiceService.calculateBill(order).getTotal()) + "\n"
+                + "  Current status: " + Theme.orderStatus(order.getStatus(), order.getStatus().getDisplayName()) + "\n\n"
+                + "  " + Theme.muted("Flow: Placed -> Out for Delivery -> Delivered. Cancelled is allowed only while Placed.");
     }
 
     // ---- Helpers ----
@@ -209,7 +258,7 @@ public class AdminScreen extends Screen {
         orders.forEach(order -> options.add(TableFormatter.orderOption(order, invoiceService)
                 + "  " + order.getCustomer().getFullName()));
         options.add("Back");
-        int choice = menu.select(title, hint, options);
+        int choice = menu.select(title, Theme.muted(hint), options);
         if (choice == orders.size()) {
             throw new ActionCancelledException();
         }

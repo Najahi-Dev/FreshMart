@@ -8,8 +8,6 @@ import org.jline.keymap.BindingReader;
 import org.jline.keymap.KeyMap;
 import org.jline.terminal.Attributes;
 import org.jline.terminal.Terminal;
-import org.jline.utils.AttributedString;
-import org.jline.utils.AttributedStyle;
 import org.jline.utils.InfoCmp.Capability;
 
 import java.util.List;
@@ -17,27 +15,23 @@ import java.util.List;
 /**
  * Reusable menu: takes a title and options and returns the chosen index.
  *
- * +----------------------------------------------------------+
- * | Customer Menu - Nimal Perera                             |
- * +----------------------------------------------------------+
- *  >  1. Browse products by category     (highlighted)
- *     2. Search products
- *   Hint: UP/DOWN arrows to move, ENTER to select, # to go back.
+ * +----------------------------------------------------------------+
+ * | Customer Menu - Nimal Perera                                   |
+ * +----------------------------------------------------------------+
+ *   Signed in: Nimal Perera (Customer)              Fri 27 Nov 2026
  *
- * Arrow mode: UP / DOWN move the highlight, ENTER selects, and the number keys 1-9 jump straight to an option.
+ *   >  1. Shop                          <- white highlight bar
+ *      2. My Orders
+ *      4. Logout                        <- exit option in grey
+ *   ----------------------------------------------------------------
+ *   UP/DOWN Move   ENTER Select   1-9 Jump   # Back
+ *
+ * Arrow mode: UP / DOWN move the highlight, ENTER selects, number keys 1-9 jump to an option.
  * Number mode (fallback for IDE consoles): the user types the option number.
- *
- * Go back: pressing # (arrow mode) or typing # (number mode) chooses the LAST option.
- * Every menu therefore puts its Back / Logout / Cancel / No option last.
+ * Go back: # chooses the LAST option, so every menu puts Back / Logout / Cancel / No last.
  */
 public class MenuSelector {
 
-    public static final int BOX_WIDTH = 60;
-
-    private static final String ARROW_HINT =
-            "Hint: UP/DOWN arrows to move, ENTER to select, " + ConsoleIO.BACK_KEY + " to go back.";
-    private static final String NUMBER_HINT =
-            "Hint: type the option number and press ENTER (" + ConsoleIO.BACK_KEY + " = go back).";
     private static final String UP = "up";
     private static final String DOWN = "down";
     private static final String ENTER = "enter";
@@ -108,8 +102,9 @@ public class MenuSelector {
 
     private int selectWithNumbers(String title, String body, List<String> options) {
         draw(title, body, options, -1, false);
+        String prompt = "  " + Theme.accent("Enter choice (1-" + options.size() + "): ");
         while (true) {
-            String raw = io.readLine("  Enter choice (1-" + options.size() + "): ").trim();
+            String raw = io.readLine(prompt).trim();
             if (ConsoleIO.BACK_KEY.equals(raw)) {
                 return options.size() - 1;          // go back
             }
@@ -127,29 +122,49 @@ public class MenuSelector {
 
     private void draw(String title, String body, List<String> options, int selected, boolean arrowMode) {
         StringBuilder screen = new StringBuilder();
-        screen.append(TextUtil.box(title, BOX_WIDTH)).append('\n');
+        screen.append(io.titleBox(title)).append("\n\n");
         if (!body.isEmpty()) {
             screen.append(body).append("\n\n");
         }
+
+        int barWidth = 0;
+        for (String option : options) {
+            barWidth = Math.max(barWidth, option.length());
+        }
+        barWidth += 6;   // room for the number and padding inside the highlight bar
+
         for (int i = 0; i < options.size(); i++) {
-            String label = (i + 1) + ". " + options.get(i);
+            String number = String.format("%2d. ", i + 1);
+            boolean exitOption = i == options.size() - 1;
             if (i == selected) {
-                screen.append(" >  ").append(highlight(label));
+                screen.append("  ").append(Theme.title(">")).append(" ")
+                      .append(Theme.selected(String.format(" %-" + (barWidth - 1) + "s", number + options.get(i))));
             } else {
-                screen.append("    ").append(label);
+                screen.append("     ").append(Theme.accent(number))
+                      .append(exitOption ? Theme.muted(options.get(i)) : options.get(i));
             }
             screen.append('\n');
         }
-        screen.append("  ").append(arrowMode ? ARROW_HINT : NUMBER_HINT).append('\n');
+
+        screen.append('\n').append("  ").append(Theme.muted(TextUtil.line('-', ConsoleIO.BOX_WIDTH))).append('\n')
+              .append("  ").append(arrowMode ? arrowLegend() : numberLegend()).append('\n');
 
         io.clearScreen();
         // In raw mode some terminals do not turn "\n" into a new line plus carriage return, so send both.
         io.print(arrowMode ? screen.toString().replace("\n", "\r\n") : screen.toString());
     }
 
-    /** Shows the selected option in reverse colours, like a highlighted bar. */
-    private String highlight(String label) {
-        return new AttributedString(label, AttributedStyle.INVERSE).toAnsi(io.getTerminal());
+    private static String arrowLegend() {
+        return key("UP/DOWN", "Move") + key("ENTER", "Select") + key("1-9", "Jump") + key(ConsoleIO.BACK_KEY, "Back");
+    }
+
+    private static String numberLegend() {
+        return key("Number + ENTER", "Select") + key(ConsoleIO.BACK_KEY, "Back");
+    }
+
+    /** One legend entry: the key in the accent colour, its meaning in grey. */
+    private static String key(String keyName, String meaning) {
+        return Theme.accent(keyName) + " " + Theme.muted(meaning) + "   ";
     }
 
     private static void bind(KeyMap<String> keyMap, String value, String... sequences) {

@@ -34,7 +34,7 @@ public class OrderHistoryScreen extends Screen {
             Order order = chooseOrder(orders, "Order History - " + customer.getFullName(),
                     "  Select an order to view its invoice.");
             io.clearScreen();
-            io.println(invoiceService.formatInvoice(order));
+            io.printInvoice(invoiceService.formatInvoice(order), order.getStatus());
             io.pause();
         }
     }
@@ -64,7 +64,7 @@ public class OrderHistoryScreen extends Screen {
         orders.forEach(order -> options.add(TableFormatter.orderOption(order, invoiceService)
                 + (order.canCancel() ? "  (can cancel)" : "")));
         options.add("Back");
-        int choice = menu.select(title, hint, options);
+        int choice = menu.select(title, Theme.muted(hint), options);
         if (choice == orders.size()) {
             throw new ActionCancelledException();
         }

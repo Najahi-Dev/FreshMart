@@ -3,6 +3,8 @@ package com.freshmart.state;
 import com.freshmart.model.Order;
 import com.freshmart.model.OrderStatus;
 
+import java.util.Optional;
+
 /** Out for Delivery: can move to Delivered. Cancel is refused by the base class. */
 public class OutForDeliveryState extends BaseOrderState {
 
@@ -12,12 +14,12 @@ public class OutForDeliveryState extends BaseOrderState {
     }
 
     @Override
-    public OrderState advance(Order order) {
-        return new DeliveredState();
+    public Optional<OrderStatus> getNextStatus() {
+        return Optional.of(OrderStatus.DELIVERED);
     }
 
     @Override
-    public boolean canAdvance() {
-        return true;
+    public OrderState advance(Order order) {
+        return new DeliveredState();
     }
 }

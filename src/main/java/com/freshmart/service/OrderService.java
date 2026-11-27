@@ -2,9 +2,11 @@ package com.freshmart.service;
 
 import com.freshmart.builder.OrderBuilder;
 import com.freshmart.exception.EntityNotFoundException;
+import com.freshmart.exception.InvalidStateTransitionException;
 import com.freshmart.model.Customer;
 import com.freshmart.model.Order;
 import com.freshmart.model.OrderItem;
+import com.freshmart.model.OrderStatus;
 import com.freshmart.model.Product;
 import com.freshmart.model.TimeSlot;
 import com.freshmart.observer.OrderObserver;
@@ -13,6 +15,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Places, cancels and moves orders forward.
@@ -60,15 +63,42 @@ public class OrderService {
         if (!order.getCustomer().getNic().equals(customer.getNic())) {
             throw new EntityNotFoundException("Order #" + orderId + " does not belong to you.");
         }
-        order.cancel();                         // State pattern: throws if not allowed
-        for (OrderItem item : order.getItems()) {
-            item.getProduct().increaseStock(item.getQuantity());   // Assumption 4
-        }
+        cancelAndRestock(order);
     }
 
     /** Admin: Placed -> Out for Delivery -> Delivered (Assumption 10). */
     public void advanceOrderStatus(int orderId) {
         findById(orderId).advanceStatus();      // State pattern: throws if not allowed
+    }
+
+    /**
+     * Admin: move an order to a chosen status (Assumption 10).
+     * Orders move one step at a time (Placed -> Out for Delivery -> Delivered) or are
+     * Cancelled while still Placed. The order's State object makes the final decision.
+     */
+    public void changeOrderStatus(int orderId, OrderStatus target) {
+        Order order = findById(orderId);
+        if (target == order.getStatus()) {
+            throw new InvalidStateTransitionException("Order #" + orderId + " is already " + target + ".");
+        }
+        if (target == OrderStatus.CANCELLED) {
+            cancelAndRestock(order);
+            return;
+        }
+        Optional<OrderStatus> next = order.getNextStatus();
+        if (next.isPresent() && next.get() != target) {
+            throw new InvalidStateTransitionException("Order #" + orderId + " is " + order.getStatus()
+                    + ". Orders move one step at a time, so the next status can only be " + next.get() + ".");
+        }
+        order.advanceStatus();                  // State pattern: throws if the order is already final
+    }
+
+    /** State pattern decides if cancelling is allowed; stock is returned only if it is (Assumption 4). */
+    private void cancelAndRestock(Order order) {
+        order.cancel();
+        for (OrderItem item : order.getItems()) {
+            item.getProduct().increaseStock(item.getQuantity());
+        }
     }
 
     public Order findById(int orderId) {
@@ -84,10 +114,6 @@ public class OrderService {
         return orders.stream()
                 .filter(order -> order.getCustomer().getNic().equals(customer.getNic()))
                 .toList();
-    }
-
-    public List<Order> getAdvanceableOrders() {
-        return orders.stream().filter(Order::canAdvance).toList();
     }
 
     public List<Order> getAllOrders() {

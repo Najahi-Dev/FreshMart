@@ -8,6 +8,7 @@ import com.freshmart.exception.ValidationException;
 import com.freshmart.model.Category;
 import com.freshmart.model.Customer;
 import com.freshmart.model.Order;
+import com.freshmart.model.OrderStatus;
 import com.freshmart.model.Product;
 import com.freshmart.model.StockStatus;
 import com.freshmart.model.TimeSlot;
@@ -70,6 +71,38 @@ class ServiceTest {
         Order order = orderService.placeOrder(customer, Map.of(carrot, 5), TOMORROW, TimeSlot.MORNING);
         orderService.advanceOrderStatus(order.getOrderId());
         assertThrows(InvalidStateTransitionException.class, () -> orderService.cancelOrder(customer, order.getOrderId()));
+        assertEquals(15, carrot.getStockQuantity());
+    }
+
+    @Test
+    void adminMovesOrderOneStepAtATime() {
+        Order order = orderService.placeOrder(customer, Map.of(carrot, 5), TOMORROW, TimeSlot.MORNING);
+        // Skipping a step is refused and nothing changes.
+        assertThrows(InvalidStateTransitionException.class,
+                () -> orderService.changeOrderStatus(order.getOrderId(), OrderStatus.DELIVERED));
+        assertEquals(OrderStatus.PLACED, order.getStatus());
+
+        orderService.changeOrderStatus(order.getOrderId(), OrderStatus.OUT_FOR_DELIVERY);
+        orderService.changeOrderStatus(order.getOrderId(), OrderStatus.DELIVERED);
+        assertEquals(OrderStatus.DELIVERED, order.getStatus());
+        // Going back, or choosing the same status, is refused.
+        assertThrows(InvalidStateTransitionException.class,
+                () -> orderService.changeOrderStatus(order.getOrderId(), OrderStatus.PLACED));
+        assertThrows(InvalidStateTransitionException.class,
+                () -> orderService.changeOrderStatus(order.getOrderId(), OrderStatus.DELIVERED));
+    }
+
+    @Test
+    void adminCancelReturnsStockOnlyWhilePlaced() {
+        Order order = orderService.placeOrder(customer, Map.of(carrot, 5), TOMORROW, TimeSlot.MORNING);
+        orderService.changeOrderStatus(order.getOrderId(), OrderStatus.CANCELLED);
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        assertEquals(20, carrot.getStockQuantity());
+
+        Order second = orderService.placeOrder(customer, Map.of(carrot, 5), TOMORROW, TimeSlot.MORNING);
+        orderService.changeOrderStatus(second.getOrderId(), OrderStatus.OUT_FOR_DELIVERY);
+        assertThrows(InvalidStateTransitionException.class,
+                () -> orderService.changeOrderStatus(second.getOrderId(), OrderStatus.CANCELLED));
         assertEquals(15, carrot.getStockQuantity());
     }
 

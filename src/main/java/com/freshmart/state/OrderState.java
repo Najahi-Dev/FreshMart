@@ -3,6 +3,8 @@ package com.freshmart.state;
 import com.freshmart.model.Order;
 import com.freshmart.model.OrderStatus;
 
+import java.util.Optional;
+
 /**
  * STATE PATTERN - the state interface.
  *
@@ -15,13 +17,18 @@ public interface OrderState {
 
     OrderStatus getStatus();
 
+    /** The status advance() would move to, or empty if this is a final state. */
+    Optional<OrderStatus> getNextStatus();
+
     /** Moves the order one step forward (Placed -> Out for Delivery -> Delivered). */
     OrderState advance(Order order);
 
     /** Cancels the order. Only allowed while Placed (Assumption 6). */
     OrderState cancel(Order order);
 
-    boolean canAdvance();
-
     boolean canCancel();
+
+    default boolean canAdvance() {
+        return getNextStatus().isPresent();
+    }
 }

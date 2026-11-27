@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,6 +44,15 @@ class OrderStateTest {
         assertEquals(OrderStatus.OUT_FOR_DELIVERY, order.getStatus());
         order.advanceStatus();
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
+    }
+
+    @Test
+    void eachStateReportsItsNextStatus() {
+        assertEquals(Optional.of(OrderStatus.OUT_FOR_DELIVERY), order.getNextStatus());
+        order.advanceStatus();
+        assertEquals(Optional.of(OrderStatus.DELIVERED), order.getNextStatus());
+        order.advanceStatus();
+        assertEquals(Optional.empty(), order.getNextStatus());
     }
 
     @Test
