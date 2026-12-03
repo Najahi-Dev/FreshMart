@@ -1,0 +1,50 @@
+# See http://www.nonstring.com/articles/glob for details on gitignore patterns.
+# .gitignore for Java/Maven projects
+
+# Compiled class file artifacts
+*.class
+
+# JAR files
+*.jar
+
+# War files
+*.war
+
+# Ear files
+*.ear
+
+# MongoDB database files
+*.mongo
+
+# Plugins
+*.orig
+
+# Log files
+*.log
+
+# OS specific stuff
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# maven
+target/
+*.iml
+/.mvn/
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Eclipse
+.classpath
+.project
+
+# VS Code
+.vscode/
